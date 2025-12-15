@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brosur Jual Property Generator</title>
+
+<!-- ================= GOOGLE FONT ================= -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root{
+	--bg:#ffffff;
+    --card:#ffffff;
+    --primary:#1b4f72;
+}
+
+/* ================= BASE ================= */
+*{ box-sizing:border-box; }
+body{
+    font-family:'Inter', system-ui, -apple-system, BlinkMacSystemFont,
+                 'Segoe UI', Roboto, Arial, sans-serif;
+    margin:0;
+    padding:16px;
+    background:var(--bg);
+    font-weight:400;
+}
+h2{
+    margin:0 0 12px;
+    font-weight:600;
+}
+
+.title{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-weight:600;
+}
+
+.title-icon{
+    height:1.8em;     
+    width:auto;
+    vertical-align:middle;
+    flex-shrink:0;
+}
+
+
+/* ================= LAYOUT ================= */
+.app{
+    display:grid;
+    grid-template-columns:420px 1fr;
+    gap:16px;
+}
+
+/* ================= CARD ================= */
+.preview-box,
+.controls{
+    background:var(--card);
+    padding:16px;
+    border-radius:12px;
+    box-shadow:0 5px 15px rgba(0,0,0,.1);
+}
+
+/* ================= CANVAS ================= */
+.canvas-wrap{
+    width:100%;
+    max-width:360px;
+    margin:auto;
+    border-radius:10px;
+    overflow:hidden;
+    box-shadow:0 0 0 1px #ccc;
+}
+canvas{
+    width:100%;
+    height:auto;
+    display:block;
+    cursor:pointer;
+}
+
+/* ================= FORM ================= */
+label{
+    font-weight:500;
+}
+textarea, select{
+    width:100%;
+    padding:8px;
+    margin-bottom:12px;
+    border-radius:6px;
+    border:1px solid #ccc;
+    font-size:14px;
+    font-family:'Inter', system-ui, sans-serif;
+}
+textarea{ min-height:70px; resize:vertical; }
+
+.download-btn{
+    width:100%;
+    padding:12px;
+    background:var(--primary);
+    color:#fff;
+    border:none;
+    border-radius:10px;
+    font-size:16px;
+    font-weight:600;
+    cursor:pointer;
+}
+.download-btn:active{ transform:scale(.98); }
+
+.hidden{ display:none; }
+
+/* ================= MODE INFO ================= */
+#modeInfo{
+    margin-bottom:10px;
+    padding:8px;
+    border-radius:6px;
+    font-weight:500;
+    text-align:center;
+}
+
+/* ================= MOBILE ================= */
+@media (max-width: 900px){
+    .app{
+        grid-template-columns:1fr;
+    }
+    .canvas-wrap{
+        max-width:100%;
+    }
+    h2{
+        text-align:center;
+    }
+}
+</style>
+
+<script src="libs/qrcode.min.js"></script>
+</head>
+
+<body>
+
+<h2 class="title">
+    <img 
+        src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExMTBqdjM1NHg1MzQ2cXBiY2p1Mmhhcjg3dHh4MXVpaDQ5c3ExZnIxYiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/1wrRQfA0DcS7n3zaX0/giphy.gif"
+        alt="Rumah"
+        class="title-icon"
+    >
+    Brosur Jual Properti Generator
+</h2>
+
+
+<div class="app">
+
+    <div class="preview-box">
+        <div class="canvas-wrap">
+            <canvas id="canvas" width="1080" height="1500"></canvas>
+        </div>
+        <small style="display:block;text-align:center;margin-top:6px">
+            Tap / klik area foto untuk upload
+        </small>
+    </div>
+
+    <div class="controls">
+        <label>Pilih Template</label>
+        <select id="templateSelect"></select>
+
+        <h3 style="font-weight:600">Edit Teks</h3>
+        <div id="textFields"></div>
+
+        <div id="modeInfo"></div>
+
+        <button id="downloadBtn" class="download-btn" onclick="downloadPNG()">
+            Download Brosur
+        </button>
+    </div>
+
+</div>
+
+<input
+  type="file"
+  id="fileInput"
+  accept="image/*"
+  hidden
+>
+
+
+<script>
+/* ================= MODE ================= */
+const IS_FILE = location.protocol === "file:";
+let isOnline = navigator.onLine;
+
+const modeInfo = document.getElementById("modeInfo");
+const downloadBtn = document.getElementById("downloadBtn");
+
+function updateModeUI(){
+    if(IS_FILE){
+        modeInfo.textContent="📁 FILE MODE — Klik kanan → Save Image";
+        modeInfo.style.background="#fff3cd";
+        modeInfo.style.color="#856404";
+        downloadBtn.classList.add("hidden");
+        return;
+    }
+    if(isOnline){
+        modeInfo.textContent="🟢 SERVER MODE — ONLINE";
+        modeInfo.style.background="#d4edda";
+        modeInfo.style.color="#155724";
+    }else{
+        modeInfo.textContent="🔴 SERVER MODE — OFFLINE";
+        modeInfo.style.background="#f8d7da";
+        modeInfo.style.color="#721c24";
+    }
+    downloadBtn.classList.remove("hidden");
+}
+window.addEventListener("online",()=>{isOnline=true;updateModeUI();});
+window.addEventListener("offline",()=>{isOnline=false;updateModeUI();});
+updateModeUI();
+
+/* ================= TEMPLATE ================= */
+const templates=[{
+    name:"Template 1",
+    image:"template1.png",
+    slots:[
+        {id:"foto1",x:82,y:250,w:450,h:300},
+        {id:"foto2",x:560,y:250,w:450,h:300},
+        {id:"foto3",x:82,y:568,w:450,h:300},
+        {id:"foto4",x:560,y:568,w:450,h:300},
+        {id:"foto5",x:82,y:883,w:450,h:300},
+        {id:"foto6",x:560,y:883,w:450,h:300}
+    ],
+    textfields:[
+        {id:"Judul",x:100,y:80,w:800,size:60,color:"#fff",text:"RUMAH DIJUAL"},
+        {id:"Informasi",x:100,y:1230,w:390,h:220,size:30,color:"#fff",text:"Lokasi:\nDesa Banteran Sumbang Banyumas"},
+        {id:"Spesifikasi",x:600,y:1230,w:380,h:220,size:30,color:"#fff",text:"Spesifikasi:\n- LT 90\n- LB 60"},
+        {id:"Kontak",x:30,y:1450,w:1000,size:25,align:"center",color:"#fff",text:"Info: 08xxxxxxxx"},
+        {id:"MapsLink",text:"https://maps.google.com/"}
+    ],
+    qrcodes:[
+        {id:"mapsQR",x:30,y:1370,size:120,textfield:"MapsLink"}
+    ]
+},
+{
+    name:"Template 2",
+    image:"template2.png",
+	slots: [
+		{ id:"foto1", x:37, y:185, w:496, h:300 },
+		{ id:"foto2", x:554, y:183, w:496, h:300 },
+		{ id:"foto3", x:39, y:507, w:496, h:300 },
+		{ id:"foto4", x:555, y:508, w:496, h:300 },
+		{ id:"foto5", x:37, y:831, w:496, h:300 },
+		{ id:"foto6", x:558, y:834, w:496, h:300 },
+	],
+    textfields:[
+        {id:"Judul",x:100,y:80,w:800,size:60,color:"#fff",text:"RUMAH DIJUAL"},
+        {id:"Informasi",x:37,y:1190,w:390,h:220,size:30,color:"#fff",text:"Lokasi:\nDesa Banteran Sumbang Banyumas"},
+        {id:"Spesifikasi",x:600,y:1190,w:380,h:220,size:30,color:"#fff",text:"Spesifikasi:\n- LT 90\n- LB 60"},
+        {id:"Kontak",x:30,y:1450,w:1000,size:25,align:"center",color:"#fff",text:"Info: 08xxxxxxxx"},
+        {id:"MapsLink",text:"https://maps.google.com/"}
+    ],
+    qrcodes:[
+        {id:"mapsQR",x:30,y:1370,size:120,textfield:"MapsLink"}
+    ]
+},
+{
+    name:"Template 3",
+    image:"template3.png",
+	slots: [
+		{ id:"foto1", x:29, y:193, w:496, h:300 },
+		{ id:"foto2", x:545, y:191, w:496, h:300 },
+		{ id:"foto3", x:28, y:513, w:496, h:300 },
+		{ id:"foto4", x:545, y:513, w:496, h:300 },
+		{ id:"foto5", x:28, y:840, w:496, h:300 },
+		{ id:"foto6", x:544, y:838, w:496, h:300 },
+	],
+    textfields:[
+        {id:"Judul",x:100,y:80,w:800,size:60,color:"#fff",text:"RUMAH DIJUAL"},
+        {id:"Informasi",x:37,y:1190,w:390,h:220,size:30,color:"#fff",text:"Lokasi:\nDesa Banteran Sumbang Banyumas"},
+        {id:"Spesifikasi",x:600,y:1190,w:380,h:220,size:30,color:"#fff",text:"Spesifikasi:\n- LT 90\n- LB 60"},
+        {id:"Kontak",x:30,y:1450,w:1000,size:25,align:"center",color:"#fff",text:"Info: 08xxxxxxxx"},
+        {id:"MapsLink",text:"https://maps.google.com/"}
+    ],
+    qrcodes:[
+        {id:"mapsQR",x:30,y:1370,size:120,textfield:"MapsLink"}
+    ]
+}
+];
+
+/* ================= CORE ================= */
+const canvas=document.getElementById("canvas");
+const ctx=canvas.getContext("2d");
+const templateSelect=document.getElementById("templateSelect");
+const fileInput=document.getElementById("fileInput");
+
+let currentTemplate;
+let uploadedImages={};
+let textValues={};
+let qrCache={};
+let activeSlotId=null;
+
+/* ================= INIT ================= */
+templates.forEach((t,i)=>{
+    const o=document.createElement("option");
+    o.value=i;
+    o.textContent=t.name;
+    templateSelect.appendChild(o);
+});
+templateSelect.onchange=loadTemplate;
+loadTemplate();
+
+function loadTemplate(){
+    currentTemplate=templates[templateSelect.value];
+    uploadedImages={};
+    textValues={};
+    qrCache={};
+
+    const area=document.getElementById("textFields");
+    area.innerHTML="";
+
+    currentTemplate.textfields.forEach(tf=>{
+        const ta=document.createElement("textarea");
+        ta.value=tf.text||"";
+        ta.placeholder=tf.id;
+        ta.oninput=e=>{
+            textValues[tf.id]=e.target.value;
+            drawCanvas();
+        };
+        textValues[tf.id]=tf.text||"";
+        area.append(tf.id,ta);
+    });
+    drawCanvas();
+}
+
+/* ================= SLOT CLICK ================= */
+canvas.addEventListener("click",e=>{
+    const r=canvas.getBoundingClientRect();
+    const x=(e.clientX-r.left)*(canvas.width/r.width);
+    const y=(e.clientY-r.top)*(canvas.height/r.height);
+    const slot=currentTemplate.slots.find(s=>x>=s.x&&x<=s.x+s.w&&y>=s.y&&y<=s.y+s.h);
+    if(slot){
+        activeSlotId=slot.id;
+        fileInput.value="";
+        fileInput.click();
+    }
+});
+
+/* ================= UPLOAD ================= */
+fileInput.onchange=e=>{
+    const file=e.target.files[0];
+    if(!file)return;
+    const img=new Image();
+    img.onload=()=>{
+        uploadedImages[activeSlotId]=img;
+        drawCanvas();
+    };
+    img.src=URL.createObjectURL(file);
+};
+
+/* ================= DRAW ================= */
+function drawCanvas(){
+    const bg=new Image();
+    bg.onload=()=>{
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        ctx.drawImage(bg,0,0,1080,1500);
+
+        currentTemplate.slots.forEach(s=>{
+            if(uploadedImages[s.id]){
+                ctx.drawImage(uploadedImages[s.id],s.x,s.y,s.w,s.h);
+            }
+        });
+
+        currentTemplate.textfields.forEach(tf=>{
+            if(!tf.x)return;
+
+            // ==== FONT PRESET ====
+            const weight = tf.id === "Judul" ? 600 : 400;
+            ctx.font = `${weight} ${tf.size}px Inter, Arial, sans-serif`;
+
+            ctx.fillStyle=tf.color||"#000";
+            drawTextBox(ctx,textValues[tf.id],tf.x,tf.y,tf.w,tf.size*0.9,tf.h,tf.align||"left");
+        });
+
+        currentTemplate.qrcodes.forEach(qr=>{
+            const data=textValues[qr.textfield];
+            if(!data)return;
+            if(qrCache[data]){
+                ctx.drawImage(qrCache[data],qr.x,qr.y,qr.size,qr.size);
+                return;
+            }
+            const qc=document.createElement("canvas");
+            QRCode.toCanvas(qc,data,{width:qr.size,margin:1},err=>{
+                if(!err){
+                    qrCache[data]=qc;
+                    drawCanvas();
+                }
+            });
+        });
+    };
+    bg.src=currentTemplate.image;
+}
+
+/* ================= TEXT ================= */
+function drawTextBox(ctx,text,x,y,w,lh,mh,align){
+    let cy=y; ctx.textAlign=align;
+    text.split("\n").forEach(p=>{
+        let line="";
+        p.split(" ").forEach(word=>{
+            const t=line+word+" ";
+            if(ctx.measureText(t).width>w && line){
+                drawAligned(ctx,line,x,w,cy,align);
+                cy+=lh; line=word+" ";
+            }else line=t;
+        });
+        if(line) drawAligned(ctx,line,x,w,cy,align);
+        cy+=lh;
+    });
+    ctx.textAlign="left";
+}
+function drawAligned(ctx,text,x,w,y,a){
+    if(a==="center")ctx.fillText(text,x+w/2,y);
+    else if(a==="right")ctx.fillText(text,x+w,y);
+    else ctx.fillText(text,x,y);
+}
+
+/* ================= DOWNLOAD ================= */
+function downloadPNG(){
+    if(IS_FILE)return;
+    const a=document.createElement("a");
+    a.download="flyer.png";
+    a.href=canvas.toDataURL("image/png");
+    a.click();
+}
+</script>
+
+</body>
+</html>

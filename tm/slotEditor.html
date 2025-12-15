@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Slot Editor</title>
+
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    padding: 20px;
+  }
+
+  #stage {
+    position: relative;
+    width: 1080px;
+    height: 1500px;
+    outline: 1px solid #aaa; /* outline, BUKAN border */
+    background-repeat: no-repeat;
+    background-size: 1080px 1500px; /* FIXED PIXEL */
+    user-select: none;
+  }
+
+  .slot {
+    position: absolute;
+    border: 2px dashed red;
+    background: rgba(255,255,255,0.35);
+    cursor: move;
+    box-sizing: content-box; /* PENTING */
+  }
+
+  .slot.active {
+    border-color: blue;
+  }
+
+  .slot span {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    background: red;
+    color: white;
+    padding: 2px 6px;
+    font-size: 13px;
+    pointer-events: none;
+  }
+
+  .resize {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    right: -6px;
+    bottom: -6px;
+    background: red;
+    cursor: se-resize;
+  }
+</style>
+</head>
+<body>
+
+<h2>🧩 Slot Editor (Mapping)</h2>
+
+<input type="file" accept="image/*" onchange="loadBG(this)">
+<button onclick="addSlot()">➕ Add Slot</button>
+<button onclick="exportSlots()">📤 Export Slots</button>
+
+<br><br>
+
+<div id="stage"></div>
+
+<script>
+const stage = document.getElementById("stage");
+
+let slots = [];
+let slotCount = 0;
+let activeSlot = null;
+let copiedSlot = null;
+
+/* ===============================
+   LOAD BACKGROUND IMAGE
+================================ */
+function loadBG(input) {
+  const file = input.files[0];
+  if (!file) return;
+
+  const img = new Image();
+  img.onload = () => {
+    stage.style.backgroundImage = `url(${img.src})`;
+  };
+  img.src = URL.createObjectURL(file);
+}
+
+/* ===============================
+   ADD SLOT
+================================ */
+function addSlot(data = null) {
+  slotCount++;
+
+  const slot = document.createElement("div");
+  slot.className = "slot";
+  slot.dataset.id = slotCount;
+
+  slot.style.left   = (data?.x ?? 82) + "px";
+  slot.style.top    = (data?.y ?? 250) + "px";
+  slot.style.width  = (data?.w ?? 450) + "px";
+  slot.style.height = (data?.h ?? 300) + "px";
+
+  const label = document.createElement("span");
+  label.innerText = slotCount;
+
+  const resize = document.createElement("div");
+  resize.className = "resize";
+
+  slot.appendChild(label);
+  slot.appendChild(resize);
+
+  makeSelectable(slot);
+  makeDraggable(slot);
+  makeResizable(slot, resize);
+
+  stage.appendChild(slot);
+  slots.push(slot);
+}
+
+/* ===============================
+   SELECT SLOT
+================================ */
+function makeSelectable(slot) {
+  slot.addEventListener("mousedown", () => {
+    slots.forEach(s => s.classList.remove("active"));
+    slot.classList.add("active");
+    activeSlot = slot;
+  });
+}
+
+/* ===============================
+   DRAG MOVE
+================================ */
+function makeDraggable(el) {
+  let sx, sy, startX, startY;
+
+  el.addEventListener("mousedown", e => {
+    if (e.target.classList.contains("resize")) return;
+
+    sx = e.clientX;
+    sy = e.clientY;
+    startX = el.offsetLeft;
+    startY = el.offsetTop;
+
+    document.onmousemove = ev => {
+      el.style.left = startX + (ev.clientX - sx) + "px";
+      el.style.top  = startY + (ev.clientY - sy) + "px";
+    };
+
+    document.onmouseup = () => {
+      document.onmousemove = null;
+      document.onmouseup = null;
+    };
+  });
+}
+
+/* ===============================
+   RESIZE
+================================ */
+function makeResizable(el, handle) {
+  let sx, sy, sw, sh;
+
+  handle.addEventListener("mousedown", e => {
+    e.stopPropagation();
+
+    sx = e.clientX;
+    sy = e.clientY;
+    sw = el.clientWidth;
+    sh = el.clientHeight;
+
+    document.onmousemove = ev => {
+      el.style.width  = Math.max(10, sw + (ev.clientX - sx)) + "px";
+      el.style.height = Math.max(10, sh + (ev.clientY - sy)) + "px";
+    };
+
+    document.onmouseup = () => {
+      document.onmousemove = null;
+      document.onmouseup = null;
+    };
+  });
+}
+
+/* ===============================
+   COPY / PASTE
+================================ */
+document.addEventListener("keydown", e => {
+  if (!activeSlot) return;
+
+  if (e.ctrlKey && e.key === "c") {
+    copiedSlot = {
+      x: activeSlot.offsetLeft + 10,
+      y: activeSlot.offsetTop + 10,
+      w: activeSlot.clientWidth,
+      h: activeSlot.clientHeight
+    };
+  }
+
+  if (e.ctrlKey && e.key === "v" && copiedSlot) {
+    addSlot(copiedSlot);
+  }
+});
+
+/* ===============================
+   EXPORT SLOTS (JS FORMAT)
+================================ */
+function exportSlots() {
+  let output = "slots: [\n";
+
+  slots.forEach((slot, i) => {
+    output +=
+`    { id:"foto${i+1}", x:${slot.offsetLeft}, y:${slot.offsetTop}, w:${slot.clientWidth}, h:${slot.clientHeight} },\n`;
+  });
+
+  output += "],";
+
+  const blob = new Blob([output], { type: "text/plain" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "slots.txt";
+  a.click();
+}
+</script>
+
+</body>
+</html>
